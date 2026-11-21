@@ -1,6 +1,6 @@
-# Dataset Production Guide
+# Dataset and Training Guide
 
-This project currently produces datasets only. The PyTorch LSTM model will be added later. Each numeric input is written to a separate CSV so that feature validation, replacement, and future model assembly remain independent.
+This guide documents the implemented data-collection and currency-pair training workflow: numeric collection, ordered-pair dataset preparation, experimental PyTorch LSTM training, and PDF document download. Each numeric input is written to a separate CSV so feature validation, replacement, and model assembly remain independent.
 
 ## Requirements
 

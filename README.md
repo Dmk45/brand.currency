@@ -1,6 +1,6 @@
 # Brand Currency
 
-Brand Currency is a research project for collecting market and economic data, preparing time-series datasets, and testing machine-learning forecasts. The repository currently implements a country/currency data pipeline and an experimental currency-pair LSTM. It does not yet host a production prediction service.
+Brand Currency is a research project for collecting market and economic data, preparing time-series datasets, and testing machine-learning forecasts. The repository implements a country/currency data pipeline and experimental models, including a currency-pair LSTM and a separate Kalshi/BTC price experiment. It does not yet host a production prediction service.
 
 ## Project status and direction
 
@@ -30,6 +30,7 @@ The repository also includes a Docker image for running the training CLI. It is 
 | [`src/brand_currency_data/pipeline.py`](src/brand_currency_data/pipeline.py) | Numeric collection, document download, and ordered-pair dataset commands |
 | [`src/brand_currency_data/training.py`](src/brand_currency_data/training.py) | Pair preparation, windowing, training, validation, and checkpoint output |
 | [`src/brand_currency_data/model.py`](src/brand_currency_data/model.py) | Two-branch currency-pair LSTM |
+| [`src/brand_currency_data/crypto/`](src/brand_currency_data/crypto/) | Kalshi history collection, Coinbase BTC price targets, and a separate PyTorch forecaster |
 | [`DATASET_README.md`](DATASET_README.md) | Detailed data sources, schema, commands, and dataset handling rules |
 | [`SENTIMENT_README.md`](SENTIMENT_README.md) | Sentiment-document workflow notes |
 | [`Dockerfile`](Dockerfile) | Container image for the CPU-compatible training command |
@@ -98,6 +99,33 @@ py -m brand_currency_data.training `
 ```
 
 These commands demonstrate the implemented currency workflow only. For date-range options, feature definitions and sources, output columns, model options, validation details, and Docker usage, see [`DATASET_README.md`](DATASET_README.md).
+
+## Run the Kalshi/BTC experiment
+
+The crypto experiment is separate from the country/currency LSTM. It collects Kalshi market history, fetches Coinbase price targets aligned to each Kalshi timestamp and lookahead, and trains the experimental PyTorch forecaster. No Zig or ModelWork2 dependency is used.
+
+```powershell
+New-Item -ItemType Directory -Force data\raw\crypto | Out-Null
+$env:PYTHONPATH = "src"
+
+py -m brand_currency_data.crypto.kalshi_crypto_pipeline `
+  --crypto BTC `
+  --days 120 `
+  --output data\raw\crypto\kalshi_training_120d_dataset.json
+
+py -m brand_currency_data.crypto.btc_price_dataset `
+  --crypto BTC `
+  --days 120 `
+  --align-with data\raw\crypto\kalshi_training_120d_dataset.json `
+  --output data\raw\crypto\btc_price_120d_dataset.json
+
+py -m brand_currency_data.crypto.crypto_model_pytorch `
+  --kalshi data\raw\crypto\kalshi_training_120d_dataset.json `
+  --btc-prices data\raw\crypto\btc_price_120d_dataset.json
+```
+
+Generated datasets are stored under the ignored `data/raw/` directory. The model and collector CLIs can be run with `--help` to see their options.
+Run the migrated collector tests with `py -m unittest discover -s tests -p "test_crypto*.py"`.
 
 ## Evaluation approach
 

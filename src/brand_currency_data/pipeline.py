@@ -349,7 +349,7 @@ def _project_period(
     projected["is_forward_filled"] = True
     projected["is_projected"] = True
     projected["data_status"] = "projected"
-    return projected
+    return projected 
 
 
 def collect_numeric_datasets(config: DatasetConfig) -> list[Path]:

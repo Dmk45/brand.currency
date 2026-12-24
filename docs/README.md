@@ -8,6 +8,7 @@ This directory contains the project's design documentation. It expands on the op
 
 | Document | Contents |
 | --- | --- |
+| [TODO](TODO.md) | Full task list across all workstreams |
 | [Model Selection](design/model-selection.md) | Candidate architectures (LSTM, GRU, transformers, gradient-boosted trees, statistical baselines), the prediction-type trade-off table, and the decision framework for choosing a model |
 | [Training Strategy](design/training-strategy.md) | Training curriculum, backtesting protocol, regime/windowed training, and data-split policy |
 | [Hardware & CUDA Integration](design/hardware-cuda.md) | PyTorch device handling, CUDA usage, the DigitalOcean cloud proposal, and infrastructure cost plan |

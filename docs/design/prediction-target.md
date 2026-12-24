@@ -83,6 +83,7 @@ The horizons share a common **encoder** (and decoder, if one is used), but diffe
 - Terminology: a *sample* is one forecast origin (a snapshot of input features at time *t*); a *label* is the ground-truth answer computed from the actual future price — used only during training/evaluation, never as a model input.
 - **Leakage rule:** labels use only future prices; inputs use only information available at *t*. With 6-month horizons, the last ~6 months of data cannot be used for training labels — it becomes pure test/validation territory.
 - Data requirement is significant: 6-month labels need 6 months of forward data, so effective training span shrinks accordingly. Weekly/daily data over multiple years is likely needed for robust estimates.
+- **Right-censoring (decided): drop censored samples.** Any sample whose forward window extends past the end of available price data (or across a data gap) is excluded from training for that horizon — its label is unknown, and treating "did not exceed by data end" as a negative label would inject bias. Consequence: the most recent ~6 months of data is unusable for 6-month-horizon training and serves as test/validation territory instead; datasets must be long enough that the remaining training span is still meaningful.
 
 ## Evaluation
 
@@ -96,5 +97,5 @@ The horizons share a common **encoder** (and decoder, if one is used), but diffe
 
 - ~~Fixed threshold grid vs. user-supplied thresholds~~ — **decided: fixed relative grid** (see table above), with a regression/auxiliary model interpolating the probability distribution between grid values.
 - ~~Absolute vs. relative thresholds~~ — **decided: relative to spot**, with the per-horizon grid above.
-- Handling missing future data at series ends (right-censoring for the 6-month horizon) — *see discussion; pending decision*.
+- ~~Handling missing future data at series ends~~ — **decided: drop censored samples** (see Label construction).
 - ~~Whether horizons share one model~~ — **decided direction: shared encoder + per-timeframe expert parameters (MoE)**. Remaining detail: exact routing/adaptation mechanism, pending further MoE research.

@@ -13,6 +13,7 @@ This directory contains the project's design documentation. It expands on the op
 | [Hardware & CUDA Integration](design/hardware-cuda.md) | PyTorch device handling, CUDA usage, the DigitalOcean cloud proposal, and infrastructure cost plan |
 | [Optimisation](design/optimisation.md) | Approaches to reduce training time, compute, and data requirements |
 | [Evaluation & Impact](design/evaluation.md) | Mathematical performance metrics, baselines, and the usefulness/profitability testing approach |
+| [Direct Trading Approach](design/direct-trading.md) | Separate track: training the model to output trade decisions directly (e.g. via Triple-Barrier labels) instead of price predictions |
 
 ## Project context summary
 

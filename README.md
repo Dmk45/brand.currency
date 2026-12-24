@@ -23,6 +23,10 @@ The collector preserves providers' native data frequencies rather than inventing
 
 The repository also includes a Docker image for running the training CLI. It is not a hosted server, web application, inference API, or automated prediction scheduler. The pipeline can download PDF documents from a manifest, but sentiment scoring and joining sentiment features are not implemented.
 
+## Design documentation
+
+Open design questions — model selection, training strategy, hardware/CUDA plan, optimisation, and evaluation — are documented under [`docs/`](docs/README.md).
+
 ## Repository map
 
 | Path | Purpose |

@@ -20,7 +20,7 @@ More generally, for each forecast origin the model produces, for each horizon *h
 P( price(t + h) > L | information available at t )
 ```
 
-The thresholds *L* can be expressed relative to the current price (e.g. ±1%, ±5%, ±10%) or as absolute levels, and each horizon gets its own probability distribution over outcomes — not a single point forecast.
+The thresholds *L* are expressed **relative to the current price** (e.g. ±1%, ±5%, ±10% moves from spot at prediction time), and each horizon gets its own probability distribution over outcomes — not a single point forecast.
 
 ## Required horizons
 
@@ -70,7 +70,7 @@ This is a joint objective: the price estimate and the exceedance probabilities m
 
 ## Open questions
 
-- Fixed threshold grid vs. user-supplied thresholds at inference time (the latter requires a true distributional output).
-- How thresholds are chosen (absolute vs. relative to spot, spacing).
+- ~~Fixed threshold grid vs. user-supplied thresholds~~ — **decided: relative thresholds.** The remaining sub-question is the spacing/density of the relative grid (see below).
+- ~~Absolute vs. relative thresholds~~ — **decided: relative to spot.** Still open: the spacing of the grid (how many levels, what increments) and how it adapts across instruments/regimes with different volatilities.
 - Handling missing future data at series ends (right-censoring for the 6-month horizon).
 - Whether horizons share one model or separate heads/experts.

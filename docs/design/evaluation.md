@@ -12,7 +12,7 @@ For **continuous-value forecasts** (current currency target):
 - Directional accuracy: sign of predicted change vs. previous observation (already computed).
 - Skill vs. baselines: `mae_skill_vs_persistence` is already reported; extend the same comparison to moving-average and directional baselines.
 
-For **classification forecasts** (if the up/down target is adopted):
+For **classification forecasts** (directional up/down, or triple-barrier labels if that target is adopted):
 
 - Class balance, confusion matrix, balanced accuracy, precision, recall, F1.
 - Compare against majority-class and naive directional baselines.

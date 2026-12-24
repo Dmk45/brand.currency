@@ -1,12 +1,31 @@
 # Project TODO
 
-Compiled task list across all workstreams. Check items off as they complete; link evidence (PRs, experiment reports, metric logs) where relevant.
+Compiled task list across all workstreams, ordered by dependency: research and decisions first, then data (done), then model build, training, infrastructure, and release. Check items off as they complete; link evidence (PRs, experiment reports, metric logs) where relevant.
 
-## 1. Model build — end-to-end (critical path)
+## 1. Research & architecture decisions
 
-Everything needed to go from raw data to a working prediction. Ordered roughly by dependency.
+Nothing here requires the full training pipeline — these are literature reviews, small experiments, and decisions that gate the model build.
 
-### 1a. Inputs & features
+- [ ] **MoE research**: routing mechanisms, adaptive capacity allocation, load balancing, expert-choice vs token-choice routing — needed before finalising the per-timeframe expert structure
+- [ ] **Candidate architecture review**: DeepAR, TFT, quantile heads, distributional heads (mixture density / Gaussian) on LSTM/GRU/Transformer encoders — read papers, note compute/data requirements
+- [ ] **Interpolation approach research**: regression algorithms / auxiliary models for producing probabilities between grid points
+- [ ] **Triple-Barrier research** (for the direct-trading track): barrier calibration methods, meta-labelling literature
+- [ ] **Small-scale bake-off** (optional, once server/GPU available): train candidates on a small slice to sanity-check before committing
+- [ ] **Decide**: base architecture, MoE routing mechanism, whether direct-trading shares the encoder
+
+## 2. Data — ✅ complete
+
+- [x] Server acquired and configured (control droplet, storage, access controls)
+- [x] Market/instrument and data provider selected; licensing, history, frequency, units verified
+- [x] Multi-year dataset collected with sufficient history for 6-month labels
+- [x] Data quality checks passed: gaps, revisions, publication delays, missing values documented
+- [x] Multi-horizon labelled dataset built and cached
+
+## 3. Model build — end-to-end
+
+Everything needed to go from prepared data to a working prediction. Starts after §1 decisions land.
+
+### 3a. Inputs & features
 
 - [ ] **Decide the feature schema for the model input.** Candidates already collected per country: exchange rates, inflation, interest rates, bond yields, debt-to-GDP, imports/exports, currency in circulation, currency conversion, gold/oil prices, stock market index, electricity price. Select which are model inputs vs. dropped.
 - [ ] **Decide feature grouping/encoding.** Current `CurrencyLSTM` uses two per-country branches projected to a shared size. For the new target: single instrument (price series) vs. multi-feature per country — confirm input layout.
@@ -15,7 +34,7 @@ Everything needed to go from raw data to a working prediction. Ordered roughly b
 - [ ] **Feature engineering (if needed).** Lags, rolling means/stds, returns — decide whether the sequence model learns these itself or we supply them (matters for tree-based baselines which need them explicitly).
 - [ ] **Normalization spec.** Training-window-only mean/std per feature (current approach); must be stored in the checkpoint and reused identically at inference.
 
-### 1b. Labels & dataset
+### 3b. Labels & dataset
 
 - [ ] **Label builder**: for each sample at time `t`, produce binary labels per horizon (1w/1m/6m) × grid threshold (relative % moves), plus the joint price target.
 - [ ] **Censoring filter**: drop samples whose forward window exceeds available data or spans a gap.
@@ -23,61 +42,44 @@ Everything needed to go from raw data to a working prediction. Ordered roughly b
 - [ ] **Sequence windowing**: decide input window length per horizon (can differ per expert); produce (features[t−w:t], labels[t+h]) pairs.
 - [ ] **Dataset versioning**: every build records source, retrieval time, schema version, split dates — reproducible from config.
 
-### 1c. Architecture
+### 3c. Architecture implementation
 
-- [ ] **MoE research** (see §2) → decide encoder + per-timeframe expert structure.
-- [ ] **Base architecture bake-off**: candidates = DeepAR-style, TFT, quantile/distributional head on transformer or LSTM encoder; controls = current `CurrencyLSTM` adapted to new target + gradient-boosted trees.
-- [ ] **Output head spec**: per horizon — price estimate + exceedance probabilities on the grid; joint consistency (same predictive distribution underlies both).
-- [ ] **Interpolation model**: regression/auxiliary model for probabilities between grid points.
+- [ ] Implement the chosen architecture: shared encoder + per-timeframe experts (MoE), outputting per-horizon price estimate + exceedance probabilities on the grid
+- [ ] Implement joint consistency: price estimate and exceedance probabilities derived from the same predictive distribution
+- [ ] Implement the interpolation component for probabilities between grid points
+- [ ] Parameter budget: fixed total size across horizon experts, adaptive allocation per MoE decision
 
-### 1d. Training
+### 3d. Training
 
-- [ ] Multi-horizon loss: per-horizon weighting, proper scoring rules (log-loss/Brier) for probabilities + regression loss for price.
-- [ ] Chronological train/val/test splits; walk-forward option; untouched final test period.
-- [ ] Optimiser/schedule, early stopping, checkpointing best-by-validation (existing pattern in `training.py`).
-- [ ] Multi-seed runs; record config + metrics per run.
+- [ ] Multi-horizon loss: per-horizon weighting, proper scoring rules (log-loss/Brier) for probabilities + regression loss for price
+- [ ] Chronological train/val/test splits; walk-forward option; untouched final test period
+- [ ] Optimiser/schedule, early stopping, checkpointing best-by-validation (existing pattern in `training.py`)
+- [ ] Multi-seed runs; record config + metrics per run
 
-### 1e. Inference / prediction-ready
+### 3e. Inference / prediction-ready
 
-- [ ] **Checkpoint format**: model weights + config + feature schema + normalization stats + threshold grid + horizon definitions + code version — everything needed to reproduce a prediction.
-- [ ] **Inference entry point**: load checkpoint → prepare latest features → emit probability map JSON per horizon.
-- [ ] **Output contract**: for each horizon, price estimate + P(exceed) per grid level + interpolated probabilities; include data-as-of timestamp, model version, horizon definitions.
-- [ ] **Calibration step**: post-hoc calibration (e.g. isotonic/Platt per horizon) fitted on validation data, stored with checkpoint.
-- [ ] **Abstention rule**: conditions under which the model outputs "no confident prediction" rather than a probability map.
-- [ ] **Prediction logging**: append-only log of every emitted prediction for later scoring against outcomes.
+- [ ] **Checkpoint format**: model weights + config + feature schema + normalization stats + threshold grid + horizon definitions + code version — everything needed to reproduce a prediction
+- [ ] **Inference entry point**: load checkpoint → prepare latest features → emit probability map JSON per horizon
+- [ ] **Output contract**: for each horizon, price estimate + P(exceed) per grid level + interpolated probabilities; include data-as-of timestamp, model version, horizon definitions
+- [ ] **Calibration step**: post-hoc calibration (e.g. isotonic/Platt per horizon) fitted on validation data, stored with checkpoint
+- [ ] **Abstention rule**: conditions under which the model outputs "no confident prediction" rather than a probability map
+- [ ] **Prediction logging**: append-only log of every emitted prediction for later scoring against outcomes
 
-### 1f. Readiness gate
+### 3f. Readiness gate
 
 Model is "ready to predict" when: trained checkpoint passes walk-forward eval, beats baselines on held-out period, calibration verified per horizon, inference entry point produces the output contract end-to-end, and predictions are being logged.
 
-## 2. MoE / architecture research
+## 4. Training & backtesting (broader sweeps)
 
-- [ ] Research mixture-of-experts literature: routing mechanisms, adaptive capacity allocation, load balancing, expert-choice vs token-choice routing
-- [ ] Decide MoE routing/adaptation mechanism for per-timeframe experts (shared encoder, per-horizon expert params, fixed total param budget)
-- [ ] Evaluate candidate base architectures for the probabilistic multi-horizon target: DeepAR, TFT, quantile heads, distributional head (mixture density / Gaussian) on LSTM/GRU/Transformer encoder
-- [ ] Run architecture bake-off on identical splits; keep LSTM baseline and simple baselines as controls
-- [ ] Decide whether direct-trading track ([Direct Trading](design/direct-trading.md)) shares the encoder or is a separate model
-
-## 3. Data — ✅ complete
-
-- [x] Server acquired and configured (control droplet, storage, access controls)
-- [x] Market/instrument and data provider selected; licensing, history, frequency, units verified
-- [x] Multi-year dataset collected with sufficient history for 6-month labels
-- [x] Data quality checks passed: gaps, revisions, publication delays, missing values documented
-- [x] Multi-horizon labelled dataset built and cached
-
-## 4. Training & backtesting
-
-- [ ] Implement multi-horizon training loop (per-horizon losses, joint price + probability outputs)
-- [ ] Implement walk-forward / expanding-window validation with a final untouched test period
-- [ ] Implement regime-conditional training/testing windows (pattern windows, geopolitical/economic regimes)
+- [ ] Multi-seed, multi-window sweeps beyond the initial bake-off; record every run's config and metrics
+- [ ] Walk-forward / expanding-window validation with a final untouched test period
+- [ ] Regime-conditional training/testing windows (pattern windows, geopolitical/economic regimes)
 - [ ] Keep split backtesting separate from the current market period
-- [ ] Add early stopping, AMP/mixed precision, larger batch sizes, `torch.compile` experiments (see [Optimisation](design/optimisation.md))
-- [ ] Multi-seed, multi-window sweeps; record every run's config and metrics
+- [ ] Optimisation experiments: early stopping, AMP/mixed precision, larger batch sizes, `torch.compile` (see [Optimisation](design/optimisation.md))
 
 ## 5. Infrastructure
 
-- [ ] ~~Deploy CPU control droplet~~ (covered by §3)
+- [ ] ~~Deploy CPU control droplet~~ (covered by §2)
 - [ ] Set up DigitalOcean Spaces for datasets, checkpoints, logs *(if not already done)*
 - [ ] Automate GPU droplet provisioning → training → destruction (RTX 4000 Ada class)
 - [ ] Benchmark CPU vs GPU per experiment size; record GPU util/memory, session duration, cost per session
@@ -103,7 +105,7 @@ Model is "ready to predict" when: trained checkpoint passes walk-forward eval, b
 ## 8. Product / release
 
 - [ ] Choose open-source vs free-service delivery model
-- [ ] Finalise user-facing prediction output format (contract defined in §1e)
+- [ ] Finalise user-facing prediction output format (contract defined in §3e)
 - [ ] Recruit initial user cohort; collect outcomes + satisfaction feedback
 - [ ] No unsupported performance claims in any public material
 - [ ] Select project license; audit dataset licensing before distribution
@@ -111,5 +113,5 @@ Model is "ready to predict" when: trained checkpoint passes walk-forward eval, b
 ## 9. Housekeeping
 
 - [ ] Crypto/Kalshi experiment: decide whether it continues, merges, or is archived
-- [ ] Sentiment pipeline: scoring + feature joining currently unimplemented — decide scope (candidate input feature for §1a if revived)
+- [ ] Sentiment pipeline: scoring + feature joining currently unimplemented — decide scope (candidate input feature for §3a if revived)
 - [ ] Update README/docs as decisions land

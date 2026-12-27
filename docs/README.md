@@ -16,6 +16,7 @@ This directory contains the project's design documentation. It expands on the op
 | [Evaluation & Impact](design/evaluation.md) | Mathematical performance metrics, baselines, and the usefulness/profitability testing approach |
 | [Direct Trading Approach](design/direct-trading.md) | Separate track: training the model to output trade decisions directly (e.g. via Triple-Barrier labels) instead of price predictions |
 | [Prediction Target](design/prediction-target.md) | Proposed output for the price-prediction model: multi-horizon (1w/1m/6m) exceedance probabilities jointly predicted with the price |
+| [Architecture: TFT + Modified MoE](design/architecture-tft-moe.md) | Decided model architecture: Temporal Fusion Transformer with parameter-level MoE gating and 3 attention sets |
 
 ## Project context summary
 

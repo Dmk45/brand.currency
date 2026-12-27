@@ -4,14 +4,14 @@ Compiled task list across all workstreams, ordered by dependency: research and d
 
 ## 1. Research & architecture decisions
 
-Nothing here requires the full training pipeline — these are literature reviews, small experiments, and decisions that gate the model build.
-
-- [ ] **MoE research**: routing mechanisms, adaptive capacity allocation, load balancing, expert-choice vs token-choice routing — needed before finalising the per-timeframe expert structure
-- [ ] **Candidate architecture review**: DeepAR, TFT, quantile heads, distributional heads (mixture density / Gaussian) on LSTM/GRU/Transformer encoders — read papers, note compute/data requirements
+- [x] **Architecture decided**: TFT + modified MoE — see [Architecture](design/architecture-tft-moe.md). One model for all timeframes; experts emerge from the parameter-engagement distribution.
+- [x] **MoE mechanism implemented**: parameter-level engagement distribution on dense layers (learned + magnitude routing modes), 3 attention sets with router selection — `src/brand_currency_data/models/moe.py`
+- [x] **TFT implemented**: VSN / GRN / LSTM encoder-decoder / attention / quantile head — `src/brand_currency_data/models/tft.py`
+- [ ] **Routing mechanism bake-off**: compare `routing="learned"` vs `routing="magnitude"` on identical splits once training data is ready
+- [ ] **Modified MoE vs standard 3-expert baseline**: implement standard expert-per-horizon baseline for comparison; evaluate on quantile loss per horizon
+- [ ] **Threshold x sweep**: tune `moe_threshold` per experiment
 - [ ] **Interpolation approach research**: regression algorithms / auxiliary models for producing probabilities between grid points
 - [ ] **Triple-Barrier research** (for the direct-trading track): barrier calibration methods, meta-labelling literature
-- [ ] **Small-scale bake-off** (optional, once server/GPU available): train candidates on a small slice to sanity-check before committing
-- [ ] **Decide**: base architecture, MoE routing mechanism, whether direct-trading shares the encoder
 
 ## 2. Data — ✅ complete
 
@@ -44,8 +44,10 @@ Everything needed to go from prepared data to a working prediction. Starts after
 
 ### 3c. Architecture implementation
 
-- [ ] Implement the chosen architecture: shared encoder + per-timeframe experts (MoE), outputting per-horizon price estimate + exceedance probabilities on the grid
-- [ ] Implement joint consistency: price estimate and exceedance probabilities derived from the same predictive distribution
+- [x] Implement TFT + modified MoE skeleton (`models/tft.py`, `models/moe.py`) — VSN/GRN/LSTM/attention/quantile head, parameter-gated dense layers, 3-set attention bank
+- [ ] Wire timeframe conditioning end-to-end: `timeframe_ids` per horizon into MoE routers; verify per-timeframe parameter specialization emerges in engagement distributions
+- [ ] Implement standard 3-expert MoE baseline for the bake-off comparison
+- [ ] Implement joint consistency: price estimate and exceedance probabilities derived from the same predictive distribution (quantile → exceedance mapping)
 - [ ] Implement the interpolation component for probabilities between grid points
 - [ ] Parameter budget: fixed total size across horizon experts, adaptive allocation per MoE decision
 

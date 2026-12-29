@@ -71,11 +71,11 @@ The horizons share a common **encoder** (and decoder, if one is used), but diffe
 - Same overall parameter budget: the model stays one network of fixed total size; capacity is allocated across horizon experts rather than scaling the whole model per horizon.
 - Not strictly enforced equal splits — allocation is **adaptive during training** (experts that need more capacity get more), informed by MoE routing techniques. *Note: the team will research MoE further ("MEX"/MoE literature) before finalising the routing/adaptation mechanism.*
 
-## Implications for model architecture
+## Implications for model architecture — DECIDED
 
-- Candidate families shift toward probabilistic forecasters: **DeepAR**, **Temporal Fusion Transformer (TFT)**, **quantile regression** heads, or a distributional output head (e.g. mixture density / Gaussian head) on top of a shared sequence encoder with per-horizon expert heads.
-- The LSTM/GRU baseline can be extended with a probabilistic head, but transformers are stronger candidates here — this target gives them a clearer advantage than raw next-bar regression.
-- Output layer produces, per horizon: price estimate + exceedance probabilities over the fixed relative grid (with interpolation between grid points).
+- **Model:** Temporal Fusion Transformer (TFT) with quantile outputs, extended with the modified MoE — see [Architecture: TFT + Modified MoE](architecture-tft-moe.md).
+- Quantile outputs map to exceedance probabilities via interpolation; a regression/auxiliary model handles probabilities between grid points.
+- The LSTM implementation remains as a baseline/control for comparison.
 
 ## Label construction
 

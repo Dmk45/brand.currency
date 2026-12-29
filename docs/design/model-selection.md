@@ -1,10 +1,10 @@
 # Model Selection
 
-## Status: open decision
+## Status: decided — TFT + modified MoE
 
-The model architecture is **not yet fixed**. Earlier documents describe an LSTM because that is what is currently implemented (`CurrencyLSTM` in [`src/brand_currency_data/model.py`](../../src/brand_currency_data/model.py)), but the project is actively evaluating which model type best fits the chosen prediction target. Candidates under consideration include LSTM/GRU recurrent networks, transformer-based architectures (including time-series transformers such as PatchTST and Temporal Fusion Transformer), temporal convolutional networks, gradient-boosted trees, and simple statistical baselines.
+**Decision (December 2026):** the model is a **Temporal Fusion Transformer (TFT)** with a custom modified mixture-of-experts mechanism — parameter-level engagement gating on dense layers and a 3-set attention bank, trained as a single model across all horizons. Full spec: [Architecture: TFT + Modified MoE](architecture-tft-moe.md). Implementation: `src/brand_currency_data/models/`.
 
-The right model depends primarily on **what the model is asked to output**, because each prediction type has a different accuracy/speed/size profile.
+The analysis below is retained as the decision record — it documents why TFT/quantile forecasting was chosen over the alternatives (the exceedance-probability target maps to prediction type 5, where transformers have the clearest advantage).
 
 ## Prediction types and model trade-offs
 
@@ -45,14 +45,14 @@ The table below summarises the performance trade-offs across candidate predictio
 - Persistence (last observed value), moving averages, ARIMA-class models.
 - **Mandatory controls.** Any neural model must beat these before it is considered useful. The current training script already reports a persistence baseline (`persistence_baseline_mae`, `mae_skill_vs_persistence` in the training report).
 
-## Decision framework
+## Decision framework (historical — decision made)
 
-Model selection proceeds in this order:
+Model selection proceeded in this order:
 
 1. **Fix the prediction target first.** Market (currency / stock / futures), instrument, output type (one of the six above), and horizon must be decided before comparing architectures. See the "Choose the market and prediction target" section of the README.
 2. **Build the dataset and baselines.** Produce a reproducible dataset with leakage-safe chronological splits.
 3. **Run a small controlled bake-off.** Train 2–3 candidate architectures on identical windows and splits; keep the existing LSTM and simple baselines as controls.
 4. **Compare on out-of-sample metrics** (see [Evaluation](evaluation.md)) — not training loss. Prefer the simplest model that beats baselines consistently across regimes.
-5. **Record the decision.** Version the chosen architecture, config, and evaluation evidence.
+5. **Record the decision.** Version the chosen architecture, config, and evaluation evidence. **Done — see the status note above.**
 
-Practical bias: given limited compute (see [Hardware & CUDA](hardware-cuda.md)) and small training windows, small recurrent or tree models are the default starting point; transformer-class models are justified only if they demonstrably outperform them out-of-sample.
+Practical bias applied: given limited compute (see [Hardware & CUDA](hardware-cuda.md)) and the probabilistic multi-horizon target, TFT was selected over the smaller LSTM baseline — the quantile/distributional output plays to transformer strengths, and the MoE mechanism preserves a fixed parameter budget.

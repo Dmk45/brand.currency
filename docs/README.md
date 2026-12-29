@@ -1,6 +1,6 @@
 # Brand Currency — Design Documentation
 
-This directory contains the project's design documentation. It expands on the open design questions for the forecasting system: model selection, training strategy, hardware integration, optimisation, and evaluation.
+This directory contains the project's design documentation: decisions made (model architecture, prediction target) and open questions (training strategy, hardware, optimisation, evaluation).
 
 > **Note on model naming:** Some earlier documents and notes refer to the project as using an LSTM. The model architecture is still under evaluation — LSTM, transformer-based models, and other sequence models are all candidates. This documentation treats the model type as an open decision driven by the prediction target, not a fixed choice. See [Model Selection](design/model-selection.md).
 
